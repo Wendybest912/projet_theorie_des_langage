@@ -1,35 +1,43 @@
-"""Types et fonctions communes à tous les modules.
-
-Une règle est un couple (non-terminal, tuple de symboles) :
-    S -> Sa   devient  ("S", ("S", "a"))
-    S -> E    devient  ("S", ())
-
-Une grammaire est un couple (ensemble de règles, axiome) : (regles, "S")
-"""
-import string
+# Contrat commun du projet : comment on représente une grammaire.
+#
+# Une grammaire est un couple (regles, axiome) :
+#   regles : un ensemble de couples (gauche, droite), par exemple ("S", "aS")
+#   axiome : toujours "S"
+#
+# Le mot vide est représenté par une droite vide "" (E dans le sujet).
 
 
 class EchecTransformation(Exception):
-    """La grammaire ne peut pas être mise sous forme récursive droite."""
+    # Erreur levée quand la grammaire ne peut pas être transformée.
+    pass
 
 
 def est_terminal(symbole):
-    # Les terminaux sont en minuscules, les non-terminaux en majuscules.
-    return symbole.islower()
+    # Une minuscule est un terminal, une majuscule est un non-terminal.
+    if symbole.islower():
+        return True
+    return False
 
 
 def nouveau_nom(utilises):
-    """Renvoie une lettre majuscule (sauf E) qui n'est pas dans 'utilises'."""
-    for lettre in string.ascii_uppercase:
-        if lettre != "E" and lettre not in utilises:
-            return lettre
-    n = 1
-    while f"N{n}" in utilises:
-        n += 1
-    return f"N{n}"
+    # Renvoie une majuscule qui n'est pas dans "utilises".
+    # E n'est pas utilisée, car elle désigne le mot vide.
+    lettres = "ABCDFGHIJKLMNOPQRSTUVWXYZ"
+    for c in lettres:
+        if c not in utilises:
+            return c
+
+    # Si toutes les lettres sont prises, on prend N1, N2, ...
+    i = 1
+    while "N" + str(i) in utilises:
+        i = i + 1
+    return "N" + str(i)
 
 
 def formater_regle(regle):
-    X, d = regle
-    droite = "".join(d) if d else "E"
-    return f"{X} -> {droite}"
+    # Transforme ("A", "") en "A -> E" pour l'affichage.
+    gauche = regle[0]
+    droite = regle[1]
+    if droite == "":
+        droite = "E"
+    return gauche + " -> " + droite
