@@ -1,5 +1,3 @@
-"""Lecture de la grammaire et des mots."""
-
 
 def analyser_grammaire(lignes):
     # Renvoie (regles, axiome).
@@ -11,7 +9,7 @@ def analyser_grammaire(lignes):
         numero = numero + 1
         texte = ligne.replace(" ", "").replace("\t", "").replace("\n", "")
         if texte == "":
-            continue  # ligne vide : on l'ignore
+            continue  # ligne vide
 
         if texte.count("->") != 1:
             raise ValueError("ligne " + str(numero) + " : il faut exactement une flèche '->'")
@@ -28,7 +26,7 @@ def analyser_grammaire(lignes):
         if droite == "E":
             droite = ""  # E désigne le mot vide
 
-        # Chaque lettre doit être valide (E n'est pas une lettre utilisable ici)
+        # Vérification lettre partie droite
         for c in droite:
             if not c.isalpha() or c == "E":
                 raise ValueError("ligne " + str(numero) + " : caractère invalide " + c)
@@ -39,7 +37,7 @@ def analyser_grammaire(lignes):
 
 
 def analyser_mots(lignes):
-    # Renvoie la liste des mots. Le mot E devient "".
+    # Renvoie la liste des mots.
     mots = []
     for ligne in lignes:
         texte = ligne.replace(" ", "").replace("\t", "").replace("\n", "")
