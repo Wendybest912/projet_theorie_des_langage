@@ -51,21 +51,5 @@ def grammaire_in_automate(grammaire):
     return {"etats" : etats, "alphabet" : alphabet, "initial" : axiome, "finaux" : finaux, "transitions" : transitions} 
 
 
-def inverser_afn(afn):
-    if len(afn["finaux"]) != 1:
-            raise ValueError("inverser_afn : il faut exactement un état final")
-    
-    ancien_final = list(afn["finaux"])[0]
-
-    inverse = {}
-    for (q, a), cibles in afn["transitions"].items():
-        for r in cibles:
-            add_transitions(inverse, r, a, q)
-
-    return {
-        "etats": afn["etats"], "alphabet": afn["alphabet"], "transitions": inverse, "initial": ancien_final, "finaux": {afn["initial"]},
-    }
-
-
         
                 
