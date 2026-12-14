@@ -1,0 +1,4 @@
+S -> abS
+S -> cA
+A -> a
+A -> E
