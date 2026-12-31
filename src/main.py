@@ -10,6 +10,7 @@ from epsilon import supprimer_epsilon
 from sup_regles import supprimer_unitaires
 from analyse import est_lineaire_droite, est_lineaire_gauche, verifier_forme, est_recursif_droite
 from gauche import gauche_vers_droite
+from collage import coller_morceaux
 from automate import grammaire_in_automate
 from reconnaissance import accepte
 
@@ -51,7 +52,8 @@ def transformer(g):
     g = enlever_inutiles(g)
     afficher("Après nettoyage", g)
 
-    # 5. on regarde la forme : droite (rien à faire), gauche (on convertit), autre (échec)
+    # 5. droite (rien à faire), gauche (on convertit), sinon collage (collage.py)
+    #    (échec si un non-terminal revient ailleurs qu'en fin de règle)
     if est_lineaire_droite(g[0]):
         print("La grammaire est linéaire à droite.\n")
     elif est_lineaire_gauche(g[0]):
@@ -60,6 +62,13 @@ def transformer(g):
         afficher("Après conversion gauche vers droite", g)
         g = supprimer_unitaires(g)     # la conversion peut créer des règles unité
         g = enlever_inutiles(g)        # et des symboles inutiles
+        afficher("Après nettoyage", g)
+    else:
+        print("Ni linéaire à droite ni à gauche : on colle les morceaux bout à bout.\n")
+        g = coller_morceaux(g)
+        afficher("Après collage", g)
+        g = supprimer_unitaires(g)
+        g = enlever_inutiles(g)
         afficher("Après nettoyage", g)
 
     # 6. si une règle n'est toujours pas de la forme w ou wY, on s'arrête ici
