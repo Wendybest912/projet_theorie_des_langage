@@ -1,0 +1,260 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{float,lmodern,amsmath,amssymb,booktabs,fancyvrb,tikz,algorithm,algpseudocode}
+\usepackage[margin=2.5cm]{geometry}
+\usetikzlibrary{automata,positioning,arrows.meta}
+\renewcommand{\contentsname}{Table des matières}
+\floatname{algorithm}{Algorithme}
+\algrenewtext{For}[1]{\textbf{pour} #1 \textbf{faire}}
+\algrenewtext{ForAll}[1]{\textbf{pour tout} #1 \textbf{faire}}
+\algrenewtext{EndFor}{\textbf{fin pour}}
+\algrenewtext{If}[1]{\textbf{si} #1 \textbf{alors}}
+\algrenewtext{ElsIf}[1]{\textbf{sinon si} #1 \textbf{alors}}
+\algrenewtext{Else}{\textbf{sinon}}
+\algrenewtext{EndIf}{\textbf{fin si}}
+\algrenewtext{Repeat}{\textbf{répéter}}
+\algrenewtext{Until}[1]{\textbf{jusqu'à} #1}
+\algrenewtext{Function}[2]{\textbf{fonction} \textsc{#1}(#2)}
+\algrenewtext{EndFunction}{\textbf{fin fonction}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+\newcommand{\Just}{\paragraph{Justification.}}
+\newcommand{\eps}{\varepsilon}
+\title{Projet IN520 --- Grammaires et automates}
+\author{Marine Mérault \and Mathias Lin}
+\date{Licence 3 --- UVSQ --- 2026-2027}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Présentation}
+À partir d'une grammaire hors-contexte, le programme cherche une grammaire équivalente récursive droite (règles $X\to aY$, $X\to a$, $X\to\eps$), construit un automate fini non déterministe (AFN), puis indique pour chaque mot s'il est accepté. Le programme est écrit en Python.
+\subsection{Lancement}
+Depuis le dossier du projet :
+\begin{Verbatim}[frame=single,fontsize=\small]
+make run G=tests/g1.txt M=tests/m1.txt   # un exemple
+make test                                # tous les exemples
+make interface                           # interface graphique (Tkinter)
+make rapport                             # recompile ce rapport
+\end{Verbatim}
+Sans make : \verb|python3 src/main.py grammaire.txt mots.txt|.
+\subsection{Organisation du code}
+\begin{center}\small\begin{tabular}{ll}\toprule
+Fichier (dans \texttt{src/}) & Rôle\\\midrule
+\texttt{grammaire.py} & représentation, noms de non-terminaux, erreur d'échec\\
+\texttt{lecture.py} & lecture et vérification des deux fichiers\\
+\texttt{nettoyage.py} & symboles inutiles, découpage des règles\\
+\texttt{epsilon.py} & suppression des $\eps$-règles\\
+\texttt{sup\_regles.py} & suppression des règles unité\\
+\texttt{analyse.py} & test de la forme des règles\\
+\texttt{gauche.py} & conversion linéaire gauche vers linéaire droite\\
+\texttt{composantes.py} & récursivité gauche et concaténation\\
+\texttt{automate.py} & construction de l'AFN\\
+\texttt{reconnaissance.py} & reconnaissance d'un mot\\
+\texttt{main.py}, \texttt{interface.py} & enchaînement des étapes, interface\\\bottomrule
+\end{tabular}\end{center}
+\subsection{Représentation et lecture}
+Une grammaire est un couple (ensemble de règles, axiome $S$). Une règle est un couple de chaînes ; $\eps$ est la chaîne vide. L'ensemble élimine les doublons. À la lecture, les espaces et tabulations sont supprimés et les lignes vides ignorées. Une ligne est refusée avec son numéro si elle ne contient pas exactement une flèche, si sa partie gauche n'est pas une majuscule différente de E, ou si sa partie droite est vide ou contient un caractère interdit.
+
+Les nouveaux non-terminaux sont des majuscules non utilisées (jamais E). Si l'alphabet latin est épuisé, on prend des majuscules grecques puis d'autres majuscules Unicode, afin qu'un symbole reste un seul caractère.
+
+\section{Les modifications de grammaire}
+On note $N$ les non-terminaux, $\Sigma$ les terminaux et $L(X)$ les mots de $\Sigma^*$ dérivables depuis $X$.
+\subsection{Suppression des symboles inutiles}
+Un non-terminal est \emph{productif} s'il dérive au moins un mot de $\Sigma^*$, et \emph{accessible} s'il apparaît dans une dérivation depuis $S$.
+\begin{algorithm}[H]\caption{Nettoyage}\begin{algorithmic}[1]
+\State $P\gets\emptyset$
+\Repeat
+ \State ajouter à $P$ tout $X$ ayant une règle $X\to\alpha$ avec $\alpha\in(\Sigma\cup P)^*$
+\Until{$P$ ne change plus}
+\If{$S\notin P$} \State \Return grammaire sans règle \EndIf
+\State supprimer les règles contenant un non-terminal hors de $P$
+\State calculer par un parcours depuis $S$ l'ensemble $A$ des accessibles
+\State \Return les règles dont la partie gauche est dans $A$
+\end{algorithmic}\end{algorithm}
+\Just Une règle contenant un non-terminal improductif ne peut apparaître dans aucune dérivation aboutissant à un mot terminal. Une règle de partie gauche inaccessible n'est utilisée dans aucune dérivation depuis $S$. On retire donc uniquement des règles inutiles : le langage est inchangé. L'ordre compte : supprimer des règles improductives peut rendre d'autres symboles inaccessibles.
+
+\subsection{Suppression des $\eps$-règles}
+\begin{algorithm}[H]\caption{Suppression des $\eps$-règles}\begin{algorithmic}[1]
+\State calculer par point fixe $Nul=\{X : X\Rightarrow^*\eps\}$
+\ForAll{règle $X\to\alpha$}
+ \State ajouter toutes les règles $X\to\beta$, $\beta\neq\eps$, où $\beta$ s'obtient en effaçant de $\alpha$ un sous-ensemble d'occurrences d'éléments de $Nul$
+\EndFor
+\If{$S\in Nul$}
+ \If{$S$ apparaît dans une partie droite}
+  \State renommer $S$ partout en un nouveau $T$, puis donner à $S$ une copie des règles de $T$
+ \EndIf
+ \State ajouter $S\to\eps$
+\EndIf
+\end{algorithmic}\end{algorithm}
+\Just Pour $u\neq\eps$, on a $X\Rightarrow^*u$ avant si et seulement si $X\Rightarrow^*u$ après. Toute nouvelle règle est simulée par l'ancienne en dérivant en $\eps$ les symboles effacés. Réciproquement, dans un arbre de dérivation de $u$, on retire les sous-arbres qui produisent $\eps$ : chaque n\oe ud restant correspond à une des nouvelles règles. Le mot $\eps$ est traité à part par $S\to\eps$, ajoutée seulement si $S\in Nul$. Le renommage garantit que $S$ n'apparaît plus à droite, donc que cette règle ne sert que pour le mot vide.
+
+\subsection{Suppression des règles unité}
+\begin{algorithm}[H]\caption{Suppression des règles $X\to Y$}\begin{algorithmic}[1]
+\ForAll{non-terminal $X$ à gauche d'une règle}
+ \State calculer $U(X)$, les $Y$ atteints depuis $X$ par des règles unité ($X\in U(X)$)
+ \ForAll{$Y\in U(X)$ et règle non unité $Y\to\beta$} \State ajouter $X\to\beta$ \EndFor
+\EndFor
+\end{algorithmic}\end{algorithm}
+\Just Une nouvelle règle $X\to\beta$ correspond à la dérivation $X\Rightarrow^*Y\to\beta$ de l'ancienne grammaire. Réciproquement, dans une dérivation, toute suite de règles unité se termine par une règle non unité $Y\to\beta$ : on remplace l'ensemble par $X\to\beta$. L'ensemble $U(X)$ est fini et chaque symbole n'est traité qu'une fois, donc les cycles ($X\to Y$, $Y\to X$) ne bouclent pas.
+
+\subsection{Conversion linéaire gauche vers linéaire droite}
+La grammaire est linéaire à gauche si chaque partie droite est $w$ ou $Yw$ ($w\in\Sigma^*$). On introduit un nouveau non-terminal $T$ et on note $\bar S=T$, $\bar X=X$ sinon.
+\begin{algorithm}[H]\caption{Gauche vers droite}\begin{algorithmic}[1]
+\ForAll{règle $X\to\alpha$}
+ \If{$\alpha=Yw$} \State ajouter $\bar Y\to w\bar X$
+ \Else \State ajouter $S\to\alpha\bar X$ \Comment{$\alpha\in\Sigma^*$}
+ \EndIf
+\EndFor
+\State ajouter $T\to\eps$
+\end{algorithmic}\end{algorithm}
+\Just C'est le « retournement » de l'automate : le nouveau $S$ est le point de départ, $T$ le point d'arrivée, et $\bar X$ signifie « on vient de lire un mot de $L(X)$ ». Par récurrence sur la longueur des dérivations, $X\Rightarrow^*u$ dans l'ancienne grammaire si et seulement si $S\Rightarrow^*u\bar X$ dans la nouvelle. Cas de base : $X\to w$ donne $S\to w\bar X$. Induction : $X\to Yw$ avec $Y\Rightarrow^*v$ donne $S\Rightarrow^*v\bar Y\Rightarrow vw\bar X$. Avec $X=S$ : $S\Rightarrow^*u$ avant équivaut à $S\Rightarrow^*uT\Rightarrow u$ après.
+
+\subsection{Suppression de la récursivité à gauche}
+Utilisée lorsque la grammaire n'est ni linéaire à droite ni linéaire à gauche. Les non-terminaux sont pris dans un ordre fixe $X_1,\dots,X_n$.
+\begin{algorithm}[H]\caption{Récursivité à gauche}\begin{algorithmic}[1]
+\For{$i=1$ à $n$}
+ \ForAll{$j<i$ tel que $X_i$ soit accessible depuis $X_j$}
+  \State remplacer chaque $X_i\to X_j\gamma$ par les $X_i\to\delta\gamma$, pour toute règle $X_j\to\delta$
+ \EndFor
+ \State supprimer $X_i\to X_i$
+ \If{il existe des règles $X_i\to X_i\alpha$}
+  \State créer $Z$ ; remplacer chaque $X_i\to X_i\alpha$ par $Z\to\alpha$ et $Z\to\alpha Z$
+  \State pour chaque règle non récursive $X_i\to\beta$, ajouter $X_i\to\beta Z$
+ \EndIf
+\EndFor
+\end{algorithmic}\end{algorithm}
+\Just La substitution remplace un non-terminal par toutes ses parties droites : les mots dérivables sont les mêmes. Pour la récursivité directe, les règles $X\to X\alpha_1\mid\dots\mid\beta_1\mid\dots$ engendrent $(\beta_1\mid\dots)(\alpha_1\mid\dots)^*$ ; les nouvelles règles engendrent le même langage, $Z$ produisant $(\alpha_1\mid\dots)^+$. L'algorithme termine car ce sont des boucles sur des ensembles finis. La correction de l'étape suivante ne dépend pas de la disparition de toute récursivité : ce qui resterait bloquant est détecté par le test de concaténation.
+
+\subsection{Concaténation (« collage »)}
+Il s'agit de la concaténation d'automates du cours, faite sur la grammaire. $[X,s]$ désigne un non-terminal qui engendre « un mot de $X$ puis ce qu'engendre $s$ ».
+\paragraph{Condition.} Pour toute règle $X\to\alpha$, aucun non-terminal placé avant le dernier symbole de $\alpha$ ne doit permettre de revenir à $X$. Sinon, échec.
+\begin{algorithm}[H]\caption{Collage}\begin{algorithmic}[1]
+\Function{Copier}{$x,s$}
+ \If{$[x,s]$ existe déjà} \State \Return $[x,s]$ \EndIf
+ \State créer et mémoriser $[x,s]$
+ \ForAll{règle $x\to c_1\dots c_k$}
+  \State $a\gets s$
+  \For{$i=k$ à $1$}
+   \If{$c_i\in\Sigma$} \State créer $M$, ajouter $M\to c_ia$ ; $a\gets M$
+   \Else \State $a\gets$ \textsc{Copier}($c_i,a$)
+   \EndIf
+  \EndFor
+  \State ajouter $[x,s]\to a$
+ \EndFor
+ \State \Return $[x,s]$
+\EndFunction
+\State créer $F$, ajouter $F\to\eps$ et $S\to$ \textsc{Copier}($S,F$)
+\end{algorithmic}\end{algorithm}
+\Just On a $L([x,s])=L(x)L(s)$. Inclusion $\subseteq$ : par récurrence sur la longueur d'une dérivation depuis $[x,s]$, elle suit une règle $x\to c_1\dots c_k$ puis continue par $s$. Inclusion $\supseteq$ : par récurrence sur la longueur de la dérivation $x\Rightarrow^*u$, la chaîne construite de droite à gauche reconnaît successivement les facteurs de $u$ issus de $c_1,\dots,c_k$, puis passe à $s$. En particulier $L([S,F])=L(S)$.
+
+\textbf{Terminaison.} Un non-terminal en dernière position reçoit la même suite $s$ : la mémorisation referme la boucle ($A\to aA$). Un non-terminal placé ailleurs crée une nouvelle suite, mais la condition garantit qu'il ne ramène pas à la règle en cours : ces suites ne peuvent pas s'emboîter indéfiniment.
+
+\subsection{Découpage des règles longues}
+\begin{algorithm}[H]\caption{Découpage}\begin{algorithmic}[1]
+\ForAll{règle $X\to a_1\dots a_ns$ avec $n\geq2$ ($s$ non-terminal ou $\eps$)}
+ \State créer $Y_1,\dots,Y_{n-1}$
+ \State la remplacer par $X\to a_1Y_1$, $Y_1\to a_2Y_2$, \dots, $Y_{n-1}\to a_ns$
+\EndFor
+\end{algorithmic}\end{algorithm}
+\Just Chaque $Y_i$ est nouveau et n'a qu'une règle : une fois la première règle choisie, la seule suite possible redonne $a_1\dots a_ns$.
+
+\section{Algorithme général}
+\begin{algorithm}[H]\caption{Transformation complète}\begin{algorithmic}[1]
+\State nettoyer ; supprimer les $\eps$-règles ; supprimer les règles unité ; nettoyer
+\If{linéaire à droite} \State ne rien convertir
+\ElsIf{linéaire à gauche} \State convertir ; supprimer les règles unité ; nettoyer
+\Else \State supprimer la récursivité gauche ; coller (échec possible) ; supprimer les règles unité ; nettoyer
+\EndIf
+\State vérifier que toute règle est $w$ ou $wY$, sinon échec
+\State découper
+\State vérifier que la grammaire est récursive droite
+\end{algorithmic}\end{algorithm}
+\subsection{Justification de l'ordre}
+\begin{itemize}
+\item \textbf{Nettoyage en premier :} une règle inutile (par exemple $C\to aCb$ avec $C$ inaccessible) ne doit pas provoquer un échec ni fausser le test de linéarité.
+\item \textbf{$\eps$ avant les règles unité :} effacer un symbole peut créer une règle unité ($X\to AB$ avec $B$ nullable donne $X\to A$).
+\item \textbf{Nettoyage après ces deux étapes :} elles peuvent laisser des symboles inutiles.
+\item \textbf{Cas simples avant le collage :} la conversion directe d'une grammaire linéaire à gauche réussit toujours.
+\item \textbf{Récursivité gauche avant le collage :} le collage n'accepte le retour vers un non-terminal qu'en fin de règle.
+\item \textbf{Découpage en dernier :} il suppose que le non-terminal éventuel est à la fin.
+\end{itemize}
+Chaque étape conservant le langage, la grammaire finale est équivalente à la grammaire de départ.
+
+\section{Limites : les cas d'échec}
+Le programme échoue lorsque, pour une grammaire ni linéaire à droite ni linéaire à gauche, il reste après suppression de la récursivité gauche une règle où un non-terminal non final permet de revenir à la partie gauche. Il affiche alors la règle bloquante et s'arrête, sans tester les mots.
+\begin{center}\begin{tabular}{llll}\toprule
+Grammaire & Langage & Régulier ? & Règle bloquante affichée\\\midrule
+$S\to aSb\mid\eps$ & $a^nb^n$ & non & \verb|A -> aAb|\\
+$S\to aS\mid Sb\mid\eps$ & $a^*b^*$ & oui & \verb|A -> aAB|\\
+$S\to SS\mid a$ & $a^+$ & oui & \verb|A -> SA|\\
+$S\to aS\mid Sa\mid a$ & $a^+$ & oui & \verb|S -> aSA|\\\bottomrule
+\end{tabular}\end{center}
+La règle affichée porte sur la grammaire transformée, d'où les noms différents. Les trois derniers exemples montrent qu'\textbf{un échec ne prouve pas que le langage n'est pas régulier}. Cette limite ne peut pas être totalement levée : décider si une grammaire hors-contexte engendre un langage régulier est indécidable.
+
+\textbf{Coût.} La suppression des $\eps$-règles crée jusqu'à $2^k$ variantes pour une règle contenant $k$ symboles nullables. La suppression de la récursivité gauche et le collage peuvent aussi faire grossir fortement la grammaire.
+
+\section{Automate et reconnaissance}
+\subsection{Construction}
+Les états sont les non-terminaux, les états intermédiaires éventuels et un état final supplémentaire \#. L'état initial est $S$.
+\begin{center}\begin{tabular}{ll}\toprule
+Règle & Effet sur l'automate\\\midrule
+$X\to aY$ & transition $X\xrightarrow{a}Y$\\
+$X\to a$ & transition $X\xrightarrow{a}\#$\\
+$X\to\eps$ & $X$ est final\\\bottomrule
+\end{tabular}\end{center}
+Par récurrence sur $|u|$, $S\Rightarrow^*uY$ si et seulement si l'automate peut aller de $S$ à $Y$ en lisant $u$. Une dérivation se termine par $Y\to a$ (on atteint \#) ou $Y\to\eps$ ($Y$ est final) : l'automate reconnaît donc exactement $L(S)$.
+\subsection{Reconnaissance avec un automate non déterministe}
+On mémorise l'ensemble de tous les états possibles, ce qui évite tout retour en arrière.
+\begin{algorithm}[H]\caption{Accepte($\mathcal A$, $u$)}\begin{algorithmic}[1]
+\State $C\gets\{S\}$
+\ForAll{lettre $a$ de $u$}
+ \State $C\gets\bigcup_{q\in C}\delta(q,a)$
+ \If{$C=\emptyset$} \State \Return faux \EndIf
+\EndFor
+\State \Return ($C$ contient un état final)
+\end{algorithmic}\end{algorithm}
+\Just Après la lecture d'un préfixe, $C$ est exactement l'ensemble des états atteignables en lisant ce préfixe (récurrence sur sa longueur). Le temps est en $O(|u|\cdot|Q|^2)$.
+
+\section{Exemples de test}
+Les fichiers \texttt{tests/gN.txt} et \texttt{tests/mN.txt} vont ensemble ; \texttt{tests/attendus.txt} contient la sortie attendue pour les neuf exemples. Cinq sont détaillés ici.
+\tikzset{every picture/.style={->,>=Stealth,node distance=2.2cm,semithick,initial text=}}
+\subsection{Exemple 1 : terminaux multiples et $\eps$ (g1)}
+$S\to abS\mid cA$, $A\to a\mid\eps$. Langage : $(ab)^*c(a\mid\eps)$. La grammaire obtenue est $S\to aB\mid c\mid cA$, $B\to bS$, $A\to a$.
+\begin{center}\begin{tikzpicture}
+\node[state,initial](S){$S$};\node[state,right=of S](A){$A$};\node[state,accepting,right=of A](F){\#};\node[state,above=1.5cm of S](B){$B$};
+\path (S) edge[bend left] node[left]{$a$}(B) (B) edge[bend left] node[right]{$b$}(S) (S) edge node[above]{$c$}(A) (A) edge node[above]{$a$}(F) (S) edge[bend right=40] node[below]{$c$}(F);
+\end{tikzpicture}\end{center}
+Acceptés : \texttt{c, ca, abc, ababca}. Refusés : $\eps$, \texttt{ab, caa, acb, d}.
+\subsection{Exemple 2 : règles unité et symboles inutiles (g2)}
+$S\to A\mid bS\mid aC$, $A\to aA\mid B$, $B\to b\mid\eps$, $C\to cC$, $D\to d$. Langage : $b^*a^*(b\mid\eps)$. $C$ est improductif (donc $S\to aC$ est retirée) et $D$ inaccessible. Acceptés : $\eps$, \texttt{b, a, bbaa, aab, ba}. Refusés : \texttt{abb, aba, c, ac, d}.
+\subsection{Exemple 3 : concaténation (g4)}
+$S\to AB$, $A\to aA\mid a$, $B\to bB\mid b$. Langage : $a^+b^+$. Après collage et nettoyage : $S\to aF\mid aI$, $I\to aF\mid aI$, $F\to bC\mid bF$, $C\to\eps$.
+\begin{center}\begin{tikzpicture}
+\node[state,initial](S){$S$};\node[state,right=of S](I){$I$};\node[state,right=of I](F){$F$};\node[state,accepting,right=of F](C){$C$};
+\path (S) edge node[above]{$a$}(I) (I) edge node[above]{$a$}(F) (I) edge[loop above] node{$a$}(I) (F) edge[loop above] node{$b$}(F) (F) edge node[above]{$b$}(C) (S) edge[bend right=40] node[below]{$a$}(F);
+\end{tikzpicture}\end{center}
+Acceptés : \texttt{ab, aaab, abbb, aabb}. Refusés : $\eps$, \texttt{a, b, ba, abab}.
+\subsection{Exemple 4 : récursivité gauche indirecte (g6)}
+$S\to Ab$, $A\to Sa\mid c$. Langage : $cb(ab)^*$. Conversion obtenue : $S\to cA$, $A\to bB$, $B\to aA\mid\eps$.
+\begin{center}\begin{tikzpicture}
+\node[state,initial](S){$S$};\node[state,right=of S](A){$A$};\node[state,accepting,right=of A](B){$B$};
+\path (S) edge node[above]{$c$}(A) (A) edge[bend left] node[above]{$b$}(B) (B) edge[bend left] node[below]{$a$}(A);
+\end{tikzpicture}\end{center}
+Acceptés : \texttt{cb, cbab, cbabab, cbababab}. Refusés : $\eps$, \texttt{c, b, cba, cbb}.
+\subsection{Exemple 5 : échec (g3)}
+$S\to aSb\mid\eps$. Le langage $a^nb^n$ n'est pas régulier : aucune grammaire récursive droite n'existe.
+\begin{Verbatim}[frame=single,fontsize=\small]
+ECHEC : la grammaire n'a pas pu être rendue récursive droite.
+règle impossible à coller : A -> aAb
+Cet échec ne prouve pas que le langage n'est pas régulier.
+\end{Verbatim}
+\subsection{Autres tests fournis}
+\begin{center}\begin{tabular}{lll}\toprule
+Fichier & Cas testé & Résultat\\\midrule
+g5 & récursivité gauche directe & $ba^*$\\
+g7 & mélange gauche/droite & échec (limite)\\
+g8 & récursivité gauche avec $\eps$ & $a^*$\\
+g9 & langage vide ($S\to aS$) & tous les mots refusés\\\bottomrule
+\end{tabular}\end{center}
+\end{document}
