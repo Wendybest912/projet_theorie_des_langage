@@ -72,7 +72,7 @@ def decouper(g):
     utilises=symboles_utilises(regles,axiome)
     nouvelles=set()
 
-    for gauche,droite in regles:
+    for gauche,droite in sorted(regles):
         if droite !="" and not est_terminal(droite[-1]):
             suite=droite[-1]
             lettres = droite[:-1]

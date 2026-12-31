@@ -10,7 +10,7 @@ from epsilon import supprimer_epsilon
 from sup_regles import supprimer_unitaires
 from analyse import est_lineaire_droite, est_lineaire_gauche, verifier_forme, est_recursif_droite
 from gauche import gauche_vers_droite
-from collage import coller_morceaux
+from composantes import coller_morceaux
 from automate import grammaire_in_automate
 from reconnaissance import accepte
 
