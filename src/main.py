@@ -52,7 +52,7 @@ def transformer(g):
     g = enlever_inutiles(g)
     afficher("Après nettoyage", g)
 
-    # 5. droite (rien à faire), gauche (on convertit), sinon collage (collage.py)
+    # 5. droite (rien à faire), gauche (on convertit), sinon collage (composantes.py)
     #    (échec si un non-terminal revient ailleurs qu'en fin de règle)
     if est_lineaire_droite(g[0]):
         print("La grammaire est linéaire à droite.\n")
