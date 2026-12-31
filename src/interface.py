@@ -2,6 +2,8 @@
 # Interface graphique (Tkinter). Elle n'ajoute aucun algorithme : elle appelle
 # les mêmes fonctions que main.py.
 # Utilisation : python3 src/interface.py
+#emojis copier à partir du site https://emojipedia.org/
+
 import contextlib
 import glob
 import io

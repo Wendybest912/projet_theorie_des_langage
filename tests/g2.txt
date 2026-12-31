@@ -1,7 +1,9 @@
 S -> A
 S -> bS
+S -> aC
 A -> aA
 A -> B
 B -> b
 B -> E
 C -> cC
+D -> d
