@@ -1,0 +1,537 @@
+===== g1 / m1
+--- Grammaire lue
+   S -> abS
+   S -> cA
+   A -> E
+   A -> a
+
+--- Après nettoyage
+   S -> abS
+   S -> cA
+   A -> E
+   A -> a
+
+--- Après suppression des epsilon-règles
+   S -> abS
+   S -> c
+   S -> cA
+   A -> a
+
+--- Après suppression des règles unité
+   S -> abS
+   S -> c
+   S -> cA
+   A -> a
+
+--- Après nettoyage
+   S -> abS
+   S -> c
+   S -> cA
+   A -> a
+
+La grammaire est linéaire à droite.
+
+--- Après découpage (grammaire récursive droite)
+   S -> aB
+   S -> c
+   S -> cA
+   A -> a
+   B -> bS
+
+--- Automate
+   état initial : S
+   états finaux : ['#']
+   A --a--> #
+   B --b--> S
+   S --a--> B
+   S --c--> #, A
+
+--- Reconnaissance des mots
+   c : accepté
+   ca : accepté
+   abc : accepté
+   ababca : accepté
+   E : refusé
+   ab : refusé
+   caa : refusé
+   acb : refusé
+   d : refusé
+===== g2 / m2
+--- Grammaire lue
+   S -> A
+   S -> aC
+   S -> bS
+   A -> B
+   A -> aA
+   B -> E
+   B -> b
+   C -> cC
+   D -> d
+
+--- Après nettoyage
+   S -> A
+   S -> bS
+   A -> B
+   A -> aA
+   B -> E
+   B -> b
+
+--- Après suppression des epsilon-règles
+   S -> E
+   S -> A
+   S -> b
+   S -> bC
+   A -> B
+   A -> a
+   A -> aA
+   B -> b
+   C -> A
+   C -> b
+   C -> bC
+
+--- Après suppression des règles unité
+   S -> E
+   S -> a
+   S -> aA
+   S -> b
+   S -> bC
+   A -> a
+   A -> aA
+   A -> b
+   B -> b
+   C -> a
+   C -> aA
+   C -> b
+   C -> bC
+
+--- Après nettoyage
+   S -> E
+   S -> a
+   S -> aA
+   S -> b
+   S -> bC
+   A -> a
+   A -> aA
+   A -> b
+   C -> a
+   C -> aA
+   C -> b
+   C -> bC
+
+La grammaire est linéaire à droite.
+
+--- Après découpage (grammaire récursive droite)
+   S -> E
+   S -> a
+   S -> aA
+   S -> b
+   S -> bC
+   A -> a
+   A -> aA
+   A -> b
+   C -> a
+   C -> aA
+   C -> b
+   C -> bC
+
+--- Automate
+   état initial : S
+   états finaux : ['#', 'S']
+   A --a--> #, A
+   A --b--> #
+   C --a--> #, A
+   C --b--> #, C
+   S --a--> #, A
+   S --b--> #, C
+
+--- Reconnaissance des mots
+   E : accepté
+   b : accepté
+   a : accepté
+   bbaa : accepté
+   aab : accepté
+   ba : accepté
+   abb : refusé
+   aba : refusé
+   c : refusé
+   ac : refusé
+   d : refusé
+===== g3 / m3
+--- Grammaire lue
+   S -> E
+   S -> aSb
+
+--- Après nettoyage
+   S -> E
+   S -> aSb
+
+--- Après suppression des epsilon-règles
+   S -> E
+   S -> aAb
+   S -> ab
+   A -> aAb
+   A -> ab
+
+--- Après suppression des règles unité
+   S -> E
+   S -> aAb
+   S -> ab
+   A -> aAb
+   A -> ab
+
+--- Après nettoyage
+   S -> E
+   S -> aAb
+   S -> ab
+   A -> aAb
+   A -> ab
+
+Ni linéaire à droite ni à gauche : on colle les morceaux bout à bout.
+
+ECHEC : la grammaire n'a pas pu être rendue récursive droite.
+règle impossible à coller : A -> aAb
+Cet échec ne prouve pas que le langage n'est pas régulier.
+===== g4 / m4
+--- Grammaire lue
+   S -> AB
+   A -> a
+   A -> aA
+   B -> b
+   B -> bB
+
+--- Après nettoyage
+   S -> AB
+   A -> a
+   A -> aA
+   B -> b
+   B -> bB
+
+--- Après suppression des epsilon-règles
+   S -> AB
+   A -> a
+   A -> aA
+   B -> b
+   B -> bB
+
+--- Après suppression des règles unité
+   S -> AB
+   A -> a
+   A -> aA
+   B -> b
+   B -> bB
+
+--- Après nettoyage
+   S -> AB
+   A -> a
+   A -> aA
+   B -> b
+   B -> bB
+
+Ni linéaire à droite ni à gauche : on colle les morceaux bout à bout.
+
+--- Après collage
+   S -> D
+   C -> E
+   D -> I
+   F -> G
+   F -> H
+   G -> bC
+   H -> bF
+   I -> J
+   I -> K
+   J -> aF
+   K -> aI
+
+--- Après nettoyage
+   S -> aF
+   S -> aI
+   C -> E
+   F -> bC
+   F -> bF
+   I -> aF
+   I -> aI
+
+--- Après découpage (grammaire récursive droite)
+   S -> aF
+   S -> aI
+   C -> E
+   F -> bC
+   F -> bF
+   I -> aF
+   I -> aI
+
+--- Automate
+   état initial : S
+   états finaux : ['#', 'C']
+   F --b--> C, F
+   I --a--> F, I
+   S --a--> F, I
+
+--- Reconnaissance des mots
+   ab : accepté
+   aaab : accepté
+   abbb : accepté
+   aabb : accepté
+   E : refusé
+   a : refusé
+   b : refusé
+   ba : refusé
+   abab : refusé
+===== g5 / m5
+--- Grammaire lue
+   S -> Sa
+   S -> b
+
+--- Après nettoyage
+   S -> Sa
+   S -> b
+
+--- Après suppression des epsilon-règles
+   S -> Sa
+   S -> b
+
+--- Après suppression des règles unité
+   S -> Sa
+   S -> b
+
+--- Après nettoyage
+   S -> Sa
+   S -> b
+
+La grammaire est linéaire à gauche : on la convertit.
+
+--- Après conversion gauche vers droite
+   S -> bA
+   A -> E
+   A -> aA
+
+--- Après nettoyage
+   S -> bA
+   A -> E
+   A -> aA
+
+--- Après découpage (grammaire récursive droite)
+   S -> bA
+   A -> E
+   A -> aA
+
+--- Automate
+   état initial : S
+   états finaux : ['#', 'A']
+   A --a--> A
+   S --b--> A
+
+--- Reconnaissance des mots
+   b : accepté
+   baa : accepté
+   E : refusé
+   ab : refusé
+===== g6 / m6
+--- Grammaire lue
+   S -> Ab
+   A -> Sa
+   A -> c
+
+--- Après nettoyage
+   S -> Ab
+   A -> Sa
+   A -> c
+
+--- Après suppression des epsilon-règles
+   S -> Ab
+   A -> Sa
+   A -> c
+
+--- Après suppression des règles unité
+   S -> Ab
+   A -> Sa
+   A -> c
+
+--- Après nettoyage
+   S -> Ab
+   A -> Sa
+   A -> c
+
+La grammaire est linéaire à gauche : on la convertit.
+
+--- Après conversion gauche vers droite
+   S -> cA
+   A -> bB
+   B -> E
+   B -> aA
+
+--- Après nettoyage
+   S -> cA
+   A -> bB
+   B -> E
+   B -> aA
+
+--- Après découpage (grammaire récursive droite)
+   S -> cA
+   A -> bB
+   B -> E
+   B -> aA
+
+--- Automate
+   état initial : S
+   états finaux : ['#', 'B']
+   A --b--> B
+   B --a--> A
+   S --c--> A
+
+--- Reconnaissance des mots
+   cb : accepté
+   cbab : accepté
+   cbababab : accepté
+   E : refusé
+   c : refusé
+   b : refusé
+   cba : refusé
+   cbb : refusé
+   cbabab : accepté
+===== g7 / m7
+--- Grammaire lue
+   S -> E
+   S -> Sb
+   S -> aS
+
+--- Après nettoyage
+   S -> E
+   S -> Sb
+   S -> aS
+
+--- Après suppression des epsilon-règles
+   S -> E
+   S -> Ab
+   S -> a
+   S -> aA
+   S -> b
+   A -> Ab
+   A -> a
+   A -> aA
+   A -> b
+
+--- Après suppression des règles unité
+   S -> E
+   S -> Ab
+   S -> a
+   S -> aA
+   S -> b
+   A -> Ab
+   A -> a
+   A -> aA
+   A -> b
+
+--- Après nettoyage
+   S -> E
+   S -> Ab
+   S -> a
+   S -> aA
+   S -> b
+   A -> Ab
+   A -> a
+   A -> aA
+   A -> b
+
+Ni linéaire à droite ni à gauche : on colle les morceaux bout à bout.
+
+ECHEC : la grammaire n'a pas pu être rendue récursive droite.
+règle impossible à coller : A -> aAB
+Cet échec ne prouve pas que le langage n'est pas régulier.
+===== g8 / m8
+--- Grammaire lue
+   S -> E
+   S -> Sa
+
+--- Après nettoyage
+   S -> E
+   S -> Sa
+
+--- Après suppression des epsilon-règles
+   S -> E
+   S -> Aa
+   S -> a
+   A -> Aa
+   A -> a
+
+--- Après suppression des règles unité
+   S -> E
+   S -> Aa
+   S -> a
+   A -> Aa
+   A -> a
+
+--- Après nettoyage
+   S -> E
+   S -> Aa
+   S -> a
+   A -> Aa
+   A -> a
+
+La grammaire est linéaire à gauche : on la convertit.
+
+--- Après conversion gauche vers droite
+   S -> B
+   S -> aA
+   S -> aB
+   A -> aA
+   A -> aB
+   B -> E
+
+--- Après nettoyage
+   S -> E
+   S -> aA
+   S -> aB
+   A -> aA
+   A -> aB
+   B -> E
+
+--- Après découpage (grammaire récursive droite)
+   S -> E
+   S -> aA
+   S -> aB
+   A -> aA
+   A -> aB
+   B -> E
+
+--- Automate
+   état initial : S
+   états finaux : ['#', 'B', 'S']
+   A --a--> A, B
+   S --a--> A, B
+
+--- Reconnaissance des mots
+   E : accepté
+   a : accepté
+   aaa : accepté
+   b : refusé
+===== g9 / m9
+--- Grammaire lue
+   S -> aS
+
+--- Après nettoyage
+   (aucune règle)
+
+--- Après suppression des epsilon-règles
+   (aucune règle)
+
+--- Après suppression des règles unité
+   (aucune règle)
+
+--- Après nettoyage
+   (aucune règle)
+
+La grammaire est linéaire à droite.
+
+--- Après découpage (grammaire récursive droite)
+   (aucune règle)
+
+Le langage de la grammaire est vide : aucun mot ne sera accepté.
+
+--- Automate
+   état initial : S
+   états finaux : ['#']
+
+--- Reconnaissance des mots
+   a : refusé
+   E : refusé

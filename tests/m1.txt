@@ -2,5 +2,8 @@ c
 ca
 abc
 ababca
-ab
 E
+ab
+caa
+acb
+d

@@ -1,6 +1,11 @@
 E
+b
+a
 bbaa
-ab
-ba
 aab
+ba
+abb
+aba
 c
+ac
+d

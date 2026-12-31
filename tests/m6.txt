@@ -1,5 +1,9 @@
 cb
 cbab
-cbabab
+cbababab
+E
 c
+b
 cba
+cbb
+cbabab
