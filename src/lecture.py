@@ -1,3 +1,8 @@
+import string
+
+MAJUSCULES = string.ascii_uppercase.replace("E", "")  # E désigne le mot vide
+#on fait import string car on veut vérifier que les caractères sont des lettres, et pas des chiffres ou des symboles. On ne veut pas non plus de E, qui désigne le mot vide.
+
 
 def analyser_grammaire(lignes):
     # Renvoie (regles, axiome).
@@ -17,7 +22,7 @@ def analyser_grammaire(lignes):
         gauche, droite = texte.split("->")
 
         # La partie gauche doit être une seule majuscule (et pas E)
-        if len(gauche) != 1 or not gauche.isupper() or gauche == "E":
+        if len(gauche) != 1 or gauche not in MAJUSCULES: 
             raise ValueError("ligne " + str(numero) + " : partie gauche invalide")
 
         if droite == "":
@@ -28,10 +33,10 @@ def analyser_grammaire(lignes):
 
         # Vérification lettre partie droite
         for c in droite:
-            if not c.isalpha() or c == "E":
+            if c not in MAJUSCULES and c not in string.ascii_lowercase: #c'est a dire que c'est ni une majuscule ni une minuscule
                 raise ValueError("ligne " + str(numero) + " : caractère invalide " + c)
 
-        regles.add((gauche, droite))
+        regles.add((gauche, droite)) # ajoute la règle à l'ensemble des règles
 
     return regles, "S"
 
@@ -50,14 +55,14 @@ def analyser_mots(lignes):
 
 
 def lire_grammaire(chemin):
-    f = open(chemin, encoding="utf-8")
+    f = open(chemin, encoding="utf-8-sig") # utf-8-sig ignore le BOM, caractère invisible de Windows : sans ça "S -> a" serait lu "\ufeffS -> a" 
     lignes = f.readlines()
     f.close()
     return analyser_grammaire(lignes)
 
 
 def lire_mots(chemin):
-    f = open(chemin, encoding="utf-8")
+    f = open(chemin, encoding="utf-8-sig")
     lignes = f.readlines()
     f.close()
     return analyser_mots(lignes)
