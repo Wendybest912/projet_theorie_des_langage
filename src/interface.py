@@ -1,7 +1,7 @@
 # interface.py
-# Interface graphique avec Tkinter 
-# emojis copier a partir du site https://emojipedia.org/
-
+# Interface graphique (Tkinter). Elle n'ajoute aucun algorithme : elle appelle
+# les mêmes fonctions que main.py.
+# Utilisation : python3 src/interface.py
 import contextlib
 import glob
 import io
@@ -15,7 +15,7 @@ from main import afficher, afficher_automate, transformer
 from automate import grammaire_in_automate
 from reconnaissance import accepte
 
-EXEMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "exemples")
+EXEMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests")
 
 FOND = "#1e1e2e"
 CARTE = "#2a2a3c"
@@ -68,7 +68,9 @@ class Interface:
         gauche.pack(side="left", fill="y", padx=(0, 14))
 
         ttk.Label(gauche, text="Exemple").pack(anchor="w")
-        noms = sorted(os.path.basename(f)[:-3] for f in glob.glob(os.path.join(EXEMPLES, "*.gr")))
+        # les numéros : g1.txt -> "1" (ses mots sont dans m1.txt)
+        noms = sorted((os.path.basename(f)[1:-4] for f in glob.glob(os.path.join(EXEMPLES, "g*.txt"))),
+                      key=lambda n: (len(n), n))
         self.choix = ttk.Combobox(gauche, values=noms, state="readonly")
         self.choix.pack(fill="x", pady=(2, 10))
         self.choix.bind("<<ComboboxSelected>>", self.charger_exemple)
@@ -127,9 +129,9 @@ class Interface:
             self.effacer()
 
     def charger_exemple(self, evenement=None):
-        base = os.path.join(EXEMPLES, self.choix.get())
-        self.remplir(self.grammaire, base + ".gr")
-        self.remplir(self.mots, base + ".mots")
+        numero = self.choix.get()
+        self.remplir(self.grammaire, os.path.join(EXEMPLES, "g" + numero + ".txt"))
+        self.remplir(self.mots, os.path.join(EXEMPLES, "m" + numero + ".txt"))
         self.effacer()
 
     def effacer(self):
