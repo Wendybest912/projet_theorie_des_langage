@@ -17,7 +17,7 @@ def grammaire_in_automate(grammaire):
     transitions = {}
     n = 0
 
-    for alpha, beta  in regles:
+    for alpha, beta in sorted(regles):
         etats.add(alpha)
 
         if beta == "" :
@@ -33,7 +33,7 @@ def grammaire_in_automate(grammaire):
             etats.add(etat_suivant)
 
         if lettres == "":
-            raise ValueError("appeler simplifier d'abord")
+            raise ValueError("règle unité : appeler supprimer_unitaires d'abord")
 
         alpha_copie = alpha
 
